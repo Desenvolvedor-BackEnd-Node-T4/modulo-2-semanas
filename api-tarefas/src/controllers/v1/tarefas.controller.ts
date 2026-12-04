@@ -39,25 +39,29 @@ export async function criar(req: ReqCriar, res: Response){
         return res.status(400)
             .json({erro: 'título é obrigatório'})
     }
-    const novaTarefa: Tarefa = await repo.create({ titulo: titulo.trim() })
+    const novaTarefa: Tarefa = repo.create({ titulo: titulo.trim() })
     await repo.save(novaTarefa)
     res.status(201).json(novaTarefa)
 }
 
 // PATCH /tarefas/:id
 export async function atualizar(req: ReqAtualizar, res: Response){
-    const id = Number(req.params.id)
-
-    const atual = tarefas[i]
-    if (!atual) return res.status(404).json(NAO_ENC)
-    tarefas[i] = {...atual, ...req.body, id}
-    res.json(tarefas[i]) 
+    const tarefa = await repo.findOneBy({ id: lerId(req.params.id) })
+    if(!tarefa){
+        throw new AppError('Tarefa não encontrada', 404)
+    }
+    const { titulo, concluida } = req.body ?? {}
+    if( titulo !== undefined) tarefa.titulo = titulo.trim()
+    if( concluida !== undefined) tarefa.concluida = concluida
+    res.json(await repo.save(tarefa))
 }
 
 // DELETE /tarefas/:id
-export function remover(req: ReqId, res: Response){
-    const id = Number(req.params.id)
-    if(!tarefas.some((t) => t.id === id)) return res.status(404).json(NAO_ENC)
-    tarefas.splice(tarefas.findIndex((t) => t.id === id), 1)
+export async function remover(req: ReqId, res: Response){
+    const resultado = await repo.delete({ id: lerId(req.params.id) })
+
+    if(resultado.affected === 0){
+        throw new AppError('Tarefa não encontrada', 404)
+    }
     res.sendStatus(204)
 }

@@ -9,8 +9,8 @@ export interface RespostaPaginada<T> {
     }
 }
 
-export type NovaTarefa = Pick<Tarefa, 'titulo'>
+export type NovaTarefa = Pick<Tarefa, 'titulo'> & { categoriaId?: number}
 
 export type AtualizarTarefa = Partial<SubstituirTarefa>
 
-export type SubstituirTarefa = Pick<Tarefa, 'titulo' | 'concluida'>
+export type SubstituirTarefa = Pick<Tarefa, 'titulo' | 'concluida'> & { categoriaId?: number}

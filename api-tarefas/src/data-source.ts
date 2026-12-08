@@ -2,6 +2,7 @@ import 'reflect-metadata'
 import { readFileSync } from 'node:fs'
 import { DataSource } from 'typeorm'
 import { Tarefa } from './entities/Tarefa.js'
+import { Categoria } from './entities/Categoria.js';
 
 export const AppDataSource = new DataSource({
     type: 'postgres',
@@ -11,7 +12,7 @@ export const AppDataSource = new DataSource({
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     ssl: { ca: readFileSync('ca.pem', 'utf-8') },
-    entities: [Tarefa],
+    entities: [Tarefa, Categoria],
     migrations: ['src/migrations/*.ts'],
     logging: process.env.DB_LOGGING === 'true',
 })

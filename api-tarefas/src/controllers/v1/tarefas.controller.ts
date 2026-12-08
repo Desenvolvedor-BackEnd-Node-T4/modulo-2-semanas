@@ -4,6 +4,7 @@ import { Tarefa } from '../../entities/Tarefa.js'
 import { AppDataSource } from '../../data-source.js';
 import { AppError } from '../../middlewares/erros.js';
 import { lerId } from '../../utils/lerId.js';
+import type { Categoria } from '../../entities/Categoria.js';
 
 const repo = AppDataSource.getRepository(Tarefa)
 
@@ -34,12 +35,15 @@ export async function buscarPorId(req: ReqId, res: Response){
 
 // POST /tarefas
 export async function criar(req: ReqCriar, res: Response){
-    const { titulo } = req.body ?? {}
+    const { titulo, categoriaId } = req.body ?? {}
     if (!titulo){
         return res.status(400)
             .json({erro: 'título é obrigatório'})
     }
-    const novaTarefa: Tarefa = repo.create({ titulo: titulo.trim() })
+    const novaTarefa: Tarefa = repo.create({ 
+        titulo: titulo.trim(),
+        categoria: categoriaId ? { id: categoriaId } : null
+    })
     await repo.save(novaTarefa)
     res.status(201).json(novaTarefa)
 }
@@ -50,9 +54,10 @@ export async function atualizar(req: ReqAtualizar, res: Response){
     if(!tarefa){
         throw new AppError('Tarefa não encontrada', 404)
     }
-    const { titulo, concluida } = req.body ?? {}
-    if( titulo !== undefined) tarefa.titulo = titulo.trim()
-    if( concluida !== undefined) tarefa.concluida = concluida
+    const { titulo, concluida, categoriaId } = req.body ?? {}
+    if( titulo !== undefined ) tarefa.titulo = titulo.trim()
+    if( concluida !== undefined ) tarefa.concluida = concluida
+    if( categoriaId !== undefined ) tarefa.categoria = { id: categoriaId } as Categoria
     res.json(await repo.save(tarefa))
 }
 

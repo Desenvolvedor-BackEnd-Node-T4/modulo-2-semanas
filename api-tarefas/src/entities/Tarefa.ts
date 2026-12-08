@@ -1,4 +1,5 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from "typeorm";
+import { Categoria } from "./Categoria.js";
 
 @Entity('tarefas')
 export class Tarefa{
@@ -13,4 +14,11 @@ export class Tarefa{
 
     @CreateDateColumn({ name: 'criado_em' })
     criadoEm!: Date
+
+    @ManyToOne(() => Categoria, (c) => c.tarefas, {
+        nullable: true,
+        onDelete: 'SET NULL'
+    })
+    @JoinColumn({ name: 'categoria_id'})
+    categoria!: Relation<Categoria> | null
 }

@@ -1,8 +1,9 @@
 import { ILike, type Repository } from "typeorm";
 import type { Tarefa } from "../entities/Tarefa.js";
 import type { Categoria } from "../entities/Categoria.js";
-import type { FiltroTarefas, RespostaPaginada } from "../types/tarefas.js";
+import type { FiltroTarefas, NovaTarefa, RespostaPaginada } from "../types/tarefas.js";
 import { AppError, naoEncontrado } from "../middlewares/erros.js";
+import { NaoEncontrado } from "../errors/negocio.js";
 
 export class TarefaService{
     private readonly tarefas: Repository<Tarefa>
@@ -39,5 +40,20 @@ export class TarefaService{
         return tarefa
     }
 
-    // TODO: Implementar métodos das demais operações CRUD
+    async criar(dados: NovaTarefa): Promise<Tarefa>{
+        const titulo = dados.titulo.trim()
+        const categoria = dados.categoriaId ? await this.buscarCategoria(dados.categoriaId) : null
+
+        return this.tarefas.save(this.tarefas.create({ titulo, categoria }))
+    }
+
+    private async buscarCategoria(id: number){
+        const categoria = await this.categorias.findOneBy({ id })
+        if(!categoria){
+            throw new NaoEncontrado('Categoria não encontrada')
+        }
+
+        return categoria
+    }
+
 }

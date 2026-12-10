@@ -6,7 +6,7 @@ export class Tarefa{
     @PrimaryGeneratedColumn()
     id!: number
     
-    @Column({ type: 'varchar', length: 120 })
+    @Column({ type: 'varchar', length: 120, unique: true})
     titulo!: string
 
     @Column({ type: 'boolean', default: false })

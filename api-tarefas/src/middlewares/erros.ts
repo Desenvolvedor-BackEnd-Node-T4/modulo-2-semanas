@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express'
 import { QueryFailedError } from 'typeorm';
+import { Conflito, NaoEncontrado, RegraViolada } from '../errors/negocio.js';
 
 const VIOLACAO_UNICA = '23505'
 const VIOLACAO_FK = '23503'
@@ -19,6 +20,17 @@ export function naoEncontrado(req: Request, res: Response){
 export function tratarErros(err: unknown, req: Request, res: Response, _next: NextFunction){
         if (err instanceof AppError){
             return res.status(err.status).json({ erro: err.message})
+        }
+
+        // erro de negócio --> status HTTP
+        if (err instanceof NaoEncontrado){
+            return res.status(404).json({ erro: err.message})
+        }
+        if (err instanceof Conflito){
+            return res.status(404).json({ erro: err.message})
+        }
+        if (err instanceof RegraViolada){
+            return res.status(404).json({ erro: err.message})
         }
 
         if( err instanceof QueryFailedError){

@@ -13,7 +13,7 @@ export class TarefaService{
         this.categorias = categorias
     }
 
-    async listar(filtro: FiltroTarefas, pagina: number, limite: number): Promise<RespostaPaginada<Tarefa>>{
+    async listar(filtro: FiltroTarefas = {}, pagina: number, limite: number): Promise<RespostaPaginada<Tarefa>>{
         const where = {
             ...(filtro.titulo ? { titulo: ILike(`%${filtro.titulo}%`) } : {}),
             ...(filtro.concluida != null ? { concluida: filtro.concluida } : {})

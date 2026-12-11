@@ -1,11 +1,11 @@
 import { Router } from "express";
-import * as ctrl from '../../controllers/v1/categorias.controller.js'
+import { categoriaController } from '../../container.js'
 
 const router = Router()
 
-router.get('/', ctrl.listar)
-router.post('/', ctrl.criar)
-router.get('/:id/tarefas', ctrl.listarTarefas)
-router.delete('/:id', ctrl.deletar)
+router.get('/', categoriaController.listar)
+router.post('/', categoriaController.criar)
+router.get('/:id/tarefas', categoriaController.listarTarefas)
+router.delete('/:id', categoriaController.remover)
 
 export default router

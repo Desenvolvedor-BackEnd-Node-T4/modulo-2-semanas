@@ -6,8 +6,8 @@ import { lerId } from '../../utils/lerId.js';
 import { AppDataSource } from '../../data-source.js';
 import { ILike } from 'typeorm';
 import type { Categoria } from '../../entities/Categoria.js';
+import type { TarefaService } from '../../services/TarefaService.js';
 
-const repo = AppDataSource.getRepository(Tarefa)
 
 type Query = { pagina?: string; limite?: string, concluida?: string, busca?: string}
 
@@ -17,68 +17,59 @@ type ReqCriar = Request<{}, {}, NovaTarefa>
 type ReqAtualizar = Request<{ id: string }, {}, AtualizarTarefa>
 type ReqSubstituir = Request<{ id: string }, {}, SubstituirTarefa>
 
-// GET /tarefas?pagina=10&limite=10&concluida=true
-export async function listar(req: ReqFiltro, res: Response<RespostaPaginada<Tarefa>>) {
-    const pagina = Math.max(1, Number(req.query.pagina) ?? 1)
-    const limite = Math.min(50, Math.max(1, Number(req.query.limite) ?? 10))
-    const busca = req.query.busca?.trim()
+export class TarefaController{
+    private readonly tarefaService: TarefaService
 
-    const [ dados, total ] = await repo.findAndCount({
-        where: busca ? { titulo: ILike(`%${busca}%`)} : {},
-        order: { id: 'ASC'},
-        skip: (pagina - 1) * limite,
-        take: limite
-    })
-
-    res.json({ dados, meta: { pagina, limite, total }})
-            
-}
-
-// GET /tarefas/:id
-export async function buscarPorId(req: ReqId, res: Response){
-    const id = lerId(req.params.id)
-    const tarefa =  await repo.findOneBy({ id })
-    if(!tarefa) {
-        throw new AppError('Tarefa não encontrada', 404)
+    constructor(tarefa: TarefaService){
+        this.tarefaService = tarefa
     }
-    res.json(tarefa)
-   
-}
 
-// POST /tarefas
-export async function criar(req: ReqCriar, res: Response){
-    const { titulo, categoriaId } = req.body ?? {}
-    if (!titulo){
-        return res.status(400)
-            .json({erro: 'título é obrigatório'})
+    // GET /tarefas?pagina=10&limite=10&concluida=true
+    async listar(req: ReqFiltro, res: Response<RespostaPaginada<Tarefa>>) {
+        const pagina = Math.max(1, Number(req.query.pagina) ?? 1)
+        const limite = Math.min(50, Math.max(1, Number(req.query.limite) ?? 10))
+        const busca = req.query.busca?.trim()
+
+        if (typeof req.query.concluida !== 'boolean'){
+            throw new AppError('concluida deve ser boolean', 400)
+        }
+
+        const concluida = req.query.concluida
+
+        res.json(await this.tarefaService.listar({titulo: busca, concluida: concluida}, pagina, limite))
+                
     }
-    const novaTarefa: Tarefa = repo.create({ 
-        titulo: titulo.trim(),
-        categoria: categoriaId ? { id: categoriaId } : null
-    })
-    await repo.save(novaTarefa)
-    res.status(201).json(novaTarefa)
-}
 
-// PATCH /tarefas/:id
-export async function atualizar(req: ReqAtualizar, res: Response){
-    const tarefa = await repo.findOneBy({ id: lerId(req.params.id) })
-    if(!tarefa){
-        throw new AppError('Tarefa não encontrada', 404)
+    // GET /tarefas/:id
+    async buscarPorId(req: ReqId, res: Response){
+        const id = lerId(req.params.id)
+       
+        res.json(await this.tarefaService.buscarPorId(id))
     }
-    const { titulo, concluida, categoriaId } = req.body ?? {}
-    if( titulo !== undefined ) tarefa.titulo = titulo.trim()
-    if( concluida !== undefined ) tarefa.concluida = concluida
-    if( categoriaId !== undefined ) tarefa.categoria = { id: categoriaId } as Categoria
-    res.json(await repo.save(tarefa))
-}
 
-// DELETE /tarefas/:id
-export async function remover(req: ReqId, res: Response){
-    const resultado = await repo.delete({ id: lerId(req.params.id) })
+    // POST /tarefas
+    async criar(req: ReqCriar, res: Response){
+        const { titulo, categoriaId } = req.body ?? {}
+        if (!titulo){
+            throw new AppError('titulo é obrigatório', 400)
+        }
 
-    if(resultado.affected === 0){
-        throw new AppError('Tarefa não encontrada', 404)
+        res.status(201).json(await this.tarefaService.criar({ titulo, categoriaId }))
     }
-    res.sendStatus(204)
+
+    // PATCH /tarefas/:id
+    async  atualizar(req: ReqAtualizar, res: Response){
+        const id = lerId(req.params.id)
+        const { titulo, concluida, categoriaId } = req.body ?? {}
+
+       res.json(await this.tarefaService.atualizar(id, {titulo, concluida, categoriaId}))
+    }
+
+    // DELETE /tarefas/:id
+    async remover(req: ReqId, res: Response){
+        const id = lerId(req.params.id)
+        await this.tarefaService.remover(id)
+
+        res.sendStatus(204)
+    }
 }

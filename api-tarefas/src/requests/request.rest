@@ -1,30 +1,168 @@
-### Listar Tarefas api/v1/
-GET http://localhost:3000/api/v1/tarefas HTTP/1.1
+@baseUrl = http://localhost:3000/api/v2
+@tarefaId = 1
+@categoriaId = 1
 
-### Listar Tarefas api/v1/ com filtro concluida=true
-GET http://localhost:3000/api/v1/tarefas?concluida=true HTTP/1.1
+#####################################################################
+#                            CATEGORIAS                             #
+#####################################################################
 
-### Cadastrar Tarefa
-POST http://localhost:3000/api/v1/tarefas/ HTTP/1.1
+### Listar categorias (ordenadas por nome)
+GET {{baseUrl}}/categorias HTTP/1.1
+
+### Criar categoria
+POST {{baseUrl}}/categorias HTTP/1.1
 Content-Type: application/json
 
 {
-   "titulo": "Refatorar código da camada service - Frete" 
+    "nome": "Estudos"
 }
 
-### Listar Tarefas api/v2/ aplicando filtro de busca e paginação
-GET http://localhost:3000/api/v2/tarefas?busca=estudar&pagina=1&limite=2 HTTP/1.1
+### Criar categoria com nome duplicado -> 409 Conflito
+POST {{baseUrl}}/categorias HTTP/1.1
+Content-Type: application/json
 
-### Listar tarefas api/v2 com paginação
-GET http://localhost:3000/api/v2/tarefas?&pagina=2&limite=2 HTTP/1.1
+{
+    "nome": "Estudos"
+}
+
+### Criar categoria sem nome -> 400
+POST {{baseUrl}}/categorias HTTP/1.1
+Content-Type: application/json
+
+{
+    "nome": "   "
+}
+
+### Listar tarefas de uma categoria
+GET {{baseUrl}}/categorias/{{categoriaId}}/tarefas HTTP/1.1
+
+### Listar tarefas de categoria inexistente -> 404
+GET {{baseUrl}}/categorias/9999/tarefas HTTP/1.1
+
+### Remover categoria -> 204
+DELETE {{baseUrl}}/categorias/{{categoriaId}} HTTP/1.1
+
+### Remover categoria com tarefas pendentes -> 409 Conflito
+DELETE {{baseUrl}}/categorias/{{categoriaId}} HTTP/1.1
+
+### Remover categoria inexistente -> 404
+DELETE {{baseUrl}}/categorias/9999 HTTP/1.1
+
+### Remover categoria com id inválido -> 400
+DELETE {{baseUrl}}/categorias/abc HTTP/1.1
+
+#####################################################################
+#                              TAREFAS                              #
+#####################################################################
+
+### Listar tarefas (paginação padrão)
+GET {{baseUrl}}/tarefas HTTP/1.1
+
+### Listar tarefas com paginação
+GET {{baseUrl}}/tarefas?pagina=2&limite=2 HTTP/1.1
+
+### Listar tarefas com busca por título e paginação
+GET {{baseUrl}}/tarefas?busca=estudar&pagina=1&limite=2 HTTP/1.1
+
+### Listar tarefas filtrando por concluída
+GET {{baseUrl}}/tarefas?concluida=true HTTP/1.1
+
+### Listar tarefas combinando filtros
+GET {{baseUrl}}/tarefas?busca=estudar&concluida=false&pagina=1&limite=10 HTTP/1.1
 
 ### Buscar tarefa por id
-GET http://localhost:3000/api/v2/tarefas/1 HTTP/1.1
+GET {{baseUrl}}/tarefas/{{tarefaId}} HTTP/1.1
 
-### Atualizar tarefa por id
-PATCH  http://localhost:3000/api/v2/tarefas/1 HTTP/1.1
+### Buscar tarefa inexistente -> 404
+GET {{baseUrl}}/tarefas/9999 HTTP/1.1
+
+### Buscar tarefa com id inválido -> 400
+GET {{baseUrl}}/tarefas/abc HTTP/1.1
+
+### Criar tarefa sem categoria
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{
+    "titulo": "Refatorar código da camada service - Frete"
+}
+
+### Criar tarefa com categoria
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{
+    "titulo": "Estudar TypeORM",
+    "categoriaId": {{categoriaId}}
+}
+
+### Criar tarefa com título duplicado na mesma categoria -> 409 Conflito
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{
+    "titulo": "Estudar TypeORM",
+    "categoriaId": {{categoriaId}}
+}
+
+### Criar tarefa com categoria inexistente -> 404
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{
+    "titulo": "Tarefa com categoria inválida",
+    "categoriaId": 9999
+}
+
+### Criar tarefa sem título -> 400
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{
+    "titulo": ""
+}
+
+### Atualizar título da tarefa
+PATCH {{baseUrl}}/tarefas/{{tarefaId}} HTTP/1.1
+Content-Type: application/json
+
+{
+    "titulo": "Estudar TypeORM - relacionamentos"
+}
+
+### Concluir tarefa
+PATCH {{baseUrl}}/tarefas/{{tarefaId}} HTTP/1.1
 Content-Type: application/json
 
 {
     "concluida": true
 }
+
+### Reabrir tarefa concluída -> 422 Regra violada
+PATCH {{baseUrl}}/tarefas/{{tarefaId}} HTTP/1.1
+Content-Type: application/json
+
+{
+    "concluida": false
+}
+
+### Atualizar tarefa inexistente -> 404
+PATCH {{baseUrl}}/tarefas/9999 HTTP/1.1
+Content-Type: application/json
+
+{
+    "concluida": true
+}
+
+### Remover tarefa -> 204
+DELETE {{baseUrl}}/tarefas/{{tarefaId}} HTTP/1.1
+
+### Remover tarefa inexistente -> 404
+DELETE {{baseUrl}}/tarefas/9999 HTTP/1.1
+
+#####################################################################
+#                              GERAL                                #
+#####################################################################
+
+### Rota inexistente -> 404
+GET {{baseUrl}}/rota-inexistente HTTP/1.1

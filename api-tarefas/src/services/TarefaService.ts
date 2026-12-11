@@ -1,8 +1,9 @@
-import { ILike, type Repository } from "typeorm";
+import { ILike, IsNull, Not, type Repository } from "typeorm";
 import type { Tarefa } from "../entities/Tarefa.js";
 import type { Categoria } from "../entities/Categoria.js";
 import type { AtualizarTarefa, FiltroTarefas, NovaTarefa, RespostaPaginada, SubstituirTarefa } from "../types/tarefas.js";
-import { NaoEncontrado } from "../errors/negocio.js";
+import { Conflito, NaoEncontrado, RegraViolada } from "../errors/negocio.js";
+import type { FindOptionsWhere } from "typeorm";
 
 export class TarefaService{
     constructor(
@@ -39,20 +40,35 @@ export class TarefaService{
         const titulo = dados.titulo.trim()
         const categoria = dados.categoriaId ? await this.buscarCategoria(dados.categoriaId) : null
 
+        await this.garantirTituloUnico(titulo, categoria?.id ?? null)
+
         return this.tarefas.save(this.tarefas.create({ titulo, categoria }))
     }
 
     async substituir(id: number, dados: SubstituirTarefa): Promise<Tarefa>{
         const tarefa = await this.buscarPorId(id)
-        tarefa.titulo = dados.titulo.trim()
+        const titulo = dados.titulo.trim()
+
+        this.impedirReabertura(tarefa, dados.concluida)
+        await this.garantirTituloUnico(titulo, tarefa.categoria?.id ?? null, id)
+
+        tarefa.titulo = titulo
         tarefa.concluida = dados.concluida
         return this.tarefas.save(tarefa)
     }
 
     async atualizar(id: number, dados: AtualizarTarefa): Promise<Tarefa>{
         const tarefa = await this.buscarPorId(id)
-        if (dados.titulo !== undefined) tarefa.titulo = dados.titulo.trim()
-        if (dados.concluida !== undefined) tarefa.concluida = dados.concluida
+
+        if (dados.titulo !== undefined) {
+            const titulo = dados.titulo.trim()
+            await this.garantirTituloUnico(titulo, tarefa.categoria?.id ?? null, id)
+            tarefa.titulo = titulo
+        }
+        if (dados.concluida !== undefined) {
+            this.impedirReabertura(tarefa, dados.concluida)
+            tarefa.concluida = dados.concluida
+        }
         return this.tarefas.save(tarefa)
     }
 
@@ -70,6 +86,25 @@ export class TarefaService{
         }
 
         return categoria
+    }
+
+    // Regra 1: título único na categoria
+    private async garantirTituloUnico(titulo: string, categoriaId: number | null, ignorarId?: number): Promise<void>{
+        const where: FindOptionsWhere<Tarefa> = { titulo, categoria: categoriaId === null ? IsNull() : { id : categoriaId }}
+
+        if (ignorarId !== undefined) where.id = Not(ignorarId)
+
+        const existe = await this.tarefas.existsBy(where)
+        if(existe){
+            throw new Conflito('Já existe uma tarefa com esse título nesta categoria')
+        }
+    }
+
+    //Regra 2: tarefa concluída não reabre
+    private impedirReabertura(tarefa: Tarefa, concluida: boolean): void{
+        if (tarefa.concluida && !concluida){
+            throw new RegraViolada('Tarefa concluída não pode ser reaberta')
+        }
     }
 
 }

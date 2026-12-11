@@ -2,17 +2,12 @@ import { ILike, type Repository } from "typeorm";
 import type { Tarefa } from "../entities/Tarefa.js";
 import type { Categoria } from "../entities/Categoria.js";
 import type { AtualizarTarefa, FiltroTarefas, NovaTarefa, RespostaPaginada, SubstituirTarefa } from "../types/tarefas.js";
-import { AppError, naoEncontrado } from "../middlewares/erros.js";
 import { NaoEncontrado } from "../errors/negocio.js";
 
 export class TarefaService{
-    private readonly tarefas: Repository<Tarefa>
-    private readonly categorias: Repository<Categoria>
-
-    constructor(tarefas: Repository<Tarefa>, categorias: Repository<Categoria>){
-        this.tarefas = tarefas
-        this.categorias = categorias
-    }
+    constructor(
+        private readonly tarefas: Repository<Tarefa>,
+        private readonly categorias: Repository<Categoria>){}
 
     async listar(filtro: FiltroTarefas = {}, pagina: number, limite: number): Promise<RespostaPaginada<Tarefa>>{
         const where = {

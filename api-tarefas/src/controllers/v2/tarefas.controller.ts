@@ -18,10 +18,8 @@ type ReqAtualizar = Request<{ id: string }, {}, AtualizarTarefa>
 type ReqSubstituir = Request<{ id: string }, {}, SubstituirTarefa>
 
 export class TarefaController{
-    private readonly tarefaService: TarefaService
-
-    constructor(tarefa: TarefaService){
-        this.tarefaService = tarefa
+    
+    constructor(private readonly tarefaService: TarefaService){
     }
 
     // GET /tarefas?pagina=10&limite=10&concluida=true

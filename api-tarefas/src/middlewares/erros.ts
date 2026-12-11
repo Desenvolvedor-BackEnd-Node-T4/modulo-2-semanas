@@ -27,7 +27,7 @@ export function tratarErros(err: unknown, req: Request, res: Response, _next: Ne
             return res.status(404).json({ erro: err.message})
         }
         if (err instanceof Conflito){
-            return res.status(404).json({ erro: err.message})
+            return res.status(409).json({ erro: err.message})
         }
         if (err instanceof RegraViolada){
             return res.status(404).json({ erro: err.message})

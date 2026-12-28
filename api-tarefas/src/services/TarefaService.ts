@@ -58,19 +58,31 @@ export class TarefaService{
     }
 
     async atualizar(id: number, dados: AtualizarTarefa): Promise<Tarefa>{
-        const tarefa = await this.buscarPorId(id)
+    const tarefa = await this.buscarPorId(id)
 
-        if (dados.titulo !== undefined) {
-            const titulo = dados.titulo.trim()
-            await this.garantirTituloUnico(titulo, tarefa.categoria?.id ?? null, id)
-            tarefa.titulo = titulo
-        }
-        if (dados.concluida !== undefined) {
-            this.impedirReabertura(tarefa, dados.concluida)
-            tarefa.concluida = dados.concluida
-        }
-        return this.tarefas.save(tarefa)
+    const titulo = dados.titulo !== undefined ? dados.titulo.trim() : tarefa.titulo
+
+    // undefined: não mexe | null: remove | número: move
+    let categoria = tarefa.categoria
+    if (dados.categoriaId !== undefined) {
+        categoria = dados.categoriaId === null ? null : await this.buscarCategoria(dados.categoriaId)
     }
+
+    const mudouTitulo = titulo !== tarefa.titulo
+    const mudouCategoria = (categoria?.id ?? null) !== (tarefa.categoria?.id ?? null)
+    if (mudouTitulo || mudouCategoria) {
+        await this.garantirTituloUnico(titulo, categoria?.id ?? null, id)
+    }
+
+    if (dados.concluida !== undefined) {
+        this.impedirReabertura(tarefa, dados.concluida)
+        tarefa.concluida = dados.concluida
+    }
+
+    tarefa.titulo = titulo
+    tarefa.categoria = categoria
+    return this.tarefas.save(tarefa)
+}
 
     async remover(id: number): Promise<void>{
         const resultado = await this.tarefas.delete({ id })

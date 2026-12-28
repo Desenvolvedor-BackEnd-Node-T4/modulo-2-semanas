@@ -227,3 +227,66 @@ PATCH {{baseUrl}}/tarefas/4 HTTP/1.1
 Content-Type: application/json
 
 { "titulo": "Revisar código" }
+
+
+
+### Ticket 2: tarefa sem categoria
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{ "titulo": "Mover tarefa" }
+
+### Ver categorias
+GET {{baseUrl}}/categorias HTTP/1.1
+
+### Ticket 2: mover para Trabalho
+PATCH {{baseUrl}}/tarefas/7 HTTP/1.1
+Content-Type: application/json
+
+{ "categoriaId": 2 }
+
+### Procurar a tarefa
+GET {{baseUrl}}/tarefas?busca=Mover HTTP/1.1
+
+### Ajuste os ids
+@trabalho = 2
+@movida = 7
+
+### 1. Mover para Trabalho -> 200
+PATCH {{baseUrl}}/tarefas/{{movida}} HTTP/1.1
+Content-Type: application/json
+
+{ "categoriaId": {{trabalho}} }
+
+### 2. Listar tarefas de Trabalho -> 200
+GET {{baseUrl}}/categorias/{{trabalho}}/tarefas HTTP/1.1
+
+### 3. PATCH sem categoriaId -> 200
+PATCH {{baseUrl}}/tarefas/{{movida}} HTTP/1.1
+Content-Type: application/json
+
+{ "concluida": false }
+
+### 4. Tirar da categoria -> 200
+PATCH {{baseUrl}}/tarefas/{{movida}} HTTP/1.1
+Content-Type: application/json
+
+{ "categoriaId": null }
+
+### 5. Categoria inexistente -> 404
+PATCH {{baseUrl}}/tarefas/{{movida}} HTTP/1.1
+Content-Type: application/json
+
+{ "categoriaId": 9999 }
+
+### 6. Criar outra com o mesmo título em Trabalho -> 201
+POST {{baseUrl}}/tarefas HTTP/1.1
+Content-Type: application/json
+
+{ "titulo": "Mover tarefa", "categoriaId": {{trabalho}} }
+
+### 7. Mover a primeira para lá -> 409
+PATCH {{baseUrl}}/tarefas/{{movida}} HTTP/1.1
+Content-Type: application/json
+
+{ "categoriaId": {{trabalho}} }

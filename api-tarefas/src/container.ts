@@ -1,5 +1,5 @@
 import { TarefaController } from "./controllers/v2/tarefas.controller.js";
-import { CategoriaController } from "./controllers/categorias.controller.js";
+import { CategoriaController } from "./controllers/v2/categorias.controller.js";
 import { AppDataSource } from "./data-source.js";
 import { Categoria } from "./entities/Categoria.js";
 import { Tarefa } from "./entities/Tarefa.js";
